@@ -78,7 +78,6 @@ String[] dateRanges;
 String[] airportOptions = {"Origin", "Destination"};
 
 // Global variables
-SupElement elements = new SupElement();
 
 // Colors for consistent UI
 color bgColor = #000000;              // Black background
@@ -1850,7 +1849,6 @@ void mousePressed() {
     }
   }
 
-  elements.mousePressed();
 }
 
 // Update keyPressed to handle welcome screen dismissal

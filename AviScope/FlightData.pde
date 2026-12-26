@@ -1,9 +1,8 @@
-//importing libraries
-import java.io.File;//allows to read the flight data from the file 
-import java.util.ArrayList;//allows you to store the data without having to store flight objects in arrays of defined size basically
-import java.util.HashMap;//stores with "key" and "value" organisation for flight data like flight departure is the key and then the actual time is value
-import java.io.FileNotFoundException;//exception if the file isnt found "to try and catch essentially"
-import java.util.Scanner;//Scanner to read in text from the user
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.io.FileNotFoundException;
+import java.util.Scanner;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.Arrays;
@@ -15,37 +14,34 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-class Flight{//defines flight class with attributes given by subbu
-//declaring attributes of the class flight (public cus available everywhere in this essentially)
-  public int id;//unique flight identification
-  public int flightDate;//the flight date is as an integer which gets formatted into dd/mm/yyy
-  public int flightNumberMarketingAirline;//the airline code for that airline (e.g. EK for emirates or AA for american airlines) same as IATA just for booking the plane
-  public int originWac;//origin world area code
-  public int destWac;//destination world area code
-  public int crsDepTime;//scheduled departure time
-  public int depTime;//actualy departure time
-  public int crsArrTime;//scheduled departure time
-  public int arrTime;//scheduled arrival time
-  public int distance;//flight distance in miles
-  public int depLate;//delay timings of the departure of the flight
-  public int arrLate;//delay timings of the arrival of the flight
-  public boolean cancelled;//if flights been cancelled attribute
-  public boolean diverted;//flights been diverted attribute
-  public String iataCodeMarketingAirline;//Iata coding is the way the airline code for that airline (e.g. EK for emirates or AA for american airlines)
-  public String origin;//the origin place of that flight
-  public String originCityName; //the origin city name of that flight
-  public String originState;//the origin state of the flight
-  public String dest;//the actual destination of the flight
-  public String destCityName;//destination citys name of that flight
-  public String destState;//destination state of that flight
- 
- 
- //dynamicallly store the values with key and value mechanism 
+// One flight, i.e. one row of the CSV file
+class Flight{
+  public int id;
+  public int flightDate;
+  public int flightNumberMarketingAirline;
+  public int originWac;
+  public int destWac;
+  public int crsDepTime;
+  public int depTime;
+  public int crsArrTime;
+  public int arrTime;
+  public int distance;
+  public int depLate;
+  public int arrLate;
+  public boolean cancelled;
+  public boolean diverted;
+  public String iataCodeMarketingAirline;
+  public String origin;
+  public String originCityName;
+  public String originState;
+  public String dest;
+  public String destCityName;
+  public String destState;
+
   public HashMap<String,Integer>propertiesInt=new HashMap<String,Integer>();
   public HashMap<String,Boolean>propertiesBool=new HashMap<String,Boolean>();
   public HashMap<String,String>propertiesStr=new HashMap<String,String>();
 
-//this is a constructor which initialises the flight object from above with details
   public Flight(
     int id,
     int flightDate,
@@ -66,8 +62,7 @@ class Flight{//defines flight class with attributes given by subbu
     boolean cancelled,
     boolean diverted,
     int distance
-    //sherwin
-  ){//these "this statements" assign values to the instance variables that come from the csv "Each (this.) variable gets the corresponding input value."
+  ){
     this.id=id;
     this.flightDate=flightDate;
     this.flightNumberMarketingAirline=flightNumberMarketingAirline;
@@ -78,21 +73,8 @@ class Flight{//defines flight class with attributes given by subbu
     this.crsArrTime=crsArrTime;
     this.arrTime=arrTime;
     this.distance=distance;
-    // if(arrTime==-1){
-    //   this.arrLate=-1;
-    // }else{
-    //   this.arrLate=crsArrTime-arrTime;
-    //   if(arrLate<0){
-    //     this.arrLate=0;
-    //   }
 
-    // }
-    // this.depLate=crsDepTime-depTime;
-    // if(depLate<0){
-    //   this.depLate=0;
-    // }
-    
-    //Maps each integer field (heading in table) to a string key for easier lookup.
+    // Also store each field by name, so code can look it up with a string like "distance"
     propertiesInt.put("id",this.id);
     propertiesInt.put("flightDate",this.flightDate);
     propertiesInt.put("flightNumberMarketingAirline",this.flightNumberMarketingAirline);
@@ -106,13 +88,11 @@ class Flight{//defines flight class with attributes given by subbu
     propertiesInt.put("arrLate",this.arrLate);
     propertiesInt.put("depLate",this.depLate);
 
-//these add te boolean properties
     this.cancelled=cancelled;
     this.diverted=diverted;
     propertiesBool.put("cancelled",this.cancelled);
     propertiesBool.put("diverted",this.diverted);
 
-// add string properties
     this.iataCodeMarketingAirline=iataCodeMarketingAirline;
     this.origin=origin;
     this.originCityName=originCityName;
@@ -128,8 +108,8 @@ class Flight{//defines flight class with attributes given by subbu
     propertiesStr.put("destCityName",this.destCityName);
     propertiesStr.put("destState",this.destState);
   }
-//Ovveriding a toString method 
   @Override
+  // Turns a flight into readable text. A time of -1 means it was missing.
   public String toString(){
     return
     "Flight Date: "+flightDate+"\n"+
@@ -150,25 +130,19 @@ class Flight{//defines flight class with attributes given by subbu
     "Cancelled: "+cancelled+"\n"+
     "Diverted: "+diverted+"\n"+
     "Distance: "+distance+"\n"
-    // +
-    // "Arrival Lateness: "+arrLate+"\n"+
-    // "Departure Lateness: "+depLate+"\n"
     ;
   }
 }
-//Formats flight data into a readable string output.
-//Handles missing values (e.g., depTime == -1 means "N/A").
 
-class PP2025{//this class is responsible for managing the actual flight data and organising it into different categories
+// Loads every flight, keeps sorted indexes of them and answers the graphs' questions
+class PP2025{
+  // Each int[] holds flight positions in sorted order for one field,
+  // so the flights themselves never have to be moved
   private HashMap<String,int[]>toOrderInt=new HashMap<String,int[]>();
   private HashMap<String,int[]>toOrderBool=new HashMap<String,int[]>();
-  private HashMap<String,int[]>toOrderStr=new HashMap<String,int[]>();//stores sorting order for different properties
+  private HashMap<String,int[]>toOrderStr=new HashMap<String,int[]>();
 
-
-  private ArrayList<Flight> flightsList=new ArrayList<Flight>();//flightslist holds it dynamically before the sorting gets done and then the flights is the array thats gona be finalised after sorting
-  // each list contain index of class Flight
-  // they are ordered in such that index 0 is lowest and index length-1 is highest yea
-  // lowest can be lowest in  value or alphabetically
+  private ArrayList<Flight> flightsList=new ArrayList<Flight>();
   public Flight[]flights;
   public int[]flightDateOrder;
   public int[]iataCodeMarketingAirlineOrder;
@@ -187,59 +161,46 @@ class PP2025{//this class is responsible for managing the actual flight data and
   public int[]arrTimeOrder;
   public int[]cancelledOrder;
   public int[]divertedOrder;
-  public int[]distanceOrder;//initialisation wi arrays 
-  // public int[]arrLateOrder;
-  // public int[]depLateOrder;
+  public int[]distanceOrder;
 
-//ACTUALLY READING THE DATA FROM THE FILE  BY PARSING EACH ROW AND EXTRACTING THE FIELDS ACCORDINLY
+  // Reads the CSV line by line, creates a Flight for each row, then builds the sorted indexes
   public void loadFlights(String path){
-    try{//handleing exceptions
-    
+    try{
+
       final int NUMBER_BASE=10;
-      boolean[]intToBool={false,true};//defines constant for decimal number system 
-      File flight=new File(path);//array which maps 0 adn 1 to false and true
-      Scanner flightReader = new Scanner(flight);//creates file object representing the file at the given path
+      boolean[]intToBool={false,true};
+      File flight=new File(path);
+      Scanner flightReader = new Scanner(flight);
 
-      // skips heading titles
-      flightReader.nextLine();//opens file to read
-      System.out.println("STARTED!");//starts to read
+      // Skip the header row
+      flightReader.nextLine();
+      System.out.println("STARTED!");
 
-      // for(int i=0;i<32;i++){ // replace ↓ with this to read n lines
-      while(flightReader.hasNext()){ // replace ↑ with this to read full file
-        Scanner reader=new Scanner(flightReader.nextLine());//looping through remaining row in each line of file
-        reader.useDelimiter(",");//commass to split the values in csv
+      while(flightReader.hasNext()){
+        Scanner reader=new Scanner(flightReader.nextLine());
+        reader.useDelimiter(",");
 
-        // get MM/dd/yyyy format
         Scanner flightDateReader=new Scanner(reader.next());
         flightDateReader.useDelimiter(" ");
         String flightDateReaderResult=flightDateReader.next();
         flightDateReader.close();
-        // convert to yyyyMMdd format
         flightDateReader=new Scanner(flightDateReaderResult);
         flightDateReader.useDelimiter("/");
-        // First part is month (MM)
         String month = flightDateReader.next();
-        // Second part is day (DD)
         String day = flightDateReader.next();
-        // Third part is year (YYYY)
         String year = flightDateReader.next();
-        // Build date in yyyyMMdd format for internal storage
         flightDateReaderResult = year + month + day;
         int flightDate=Integer.parseInt(flightDateReaderResult,NUMBER_BASE);
         flightDateReader.close();
-//reads first value from line like iata or down and stores accordingly 
         String iataCodeMarketingAirline=reader.next();
 
         int flightNumberMarketingAirline=Integer.parseInt(reader.next(),NUMBER_BASE);
-//here origin ariport and stores in according place
         String origin=reader.next();
 
         reader.useDelimiter("\"");
-        // remove unread "," at the beginning
         reader.next();
         String originCityName=reader.next();
         reader.useDelimiter(",");
-        // remove unread "\"" at the beginning
         reader.next();
 
         String originState=reader.next();
@@ -249,35 +210,31 @@ class PP2025{//this class is responsible for managing the actual flight data and
         String dest=reader.next();
 
         reader.useDelimiter("\"");
-        // remove unread "," at the beginning
         reader.next();
         String destCityName=reader.next();
         reader.useDelimiter(",");
-        // remove unread "\"" at the beginning
         reader.next();
 
         String destState=reader.next();
 
         int destWac=Integer.parseInt(reader.next(),NUMBER_BASE);
-        
+
         int crsDepTime=Integer.parseInt(reader.next(),NUMBER_BASE);
-        
-        // assign to -1 if no departure time given
+
         String depTimeResult=reader.next();
         if(depTimeResult.length()==0){
           depTimeResult="-1";
         }
         int depTime=Integer.parseInt(depTimeResult,NUMBER_BASE);
-        
+
         int crsArrTime=Integer.parseInt(reader.next(),NUMBER_BASE);
-        
-        // assign to -1 if no arrival time given
+
         String arrTimeResult=reader.next();
         if(arrTimeResult.length()==0){
           arrTimeResult="-1";
         }
         int arrTime=Integer.parseInt(arrTimeResult,NUMBER_BASE);
-        
+
         boolean cancelled=intToBool[(int)Double.parseDouble(reader.next())];
 
         boolean diverted=intToBool[(int)Double.parseDouble(reader.next())];
@@ -307,14 +264,11 @@ class PP2025{//this class is responsible for managing the actual flight data and
         ));
         reader.close();
       }
-      
 
       System.out.println("FLIGHT LOADED!");
 
-      // initalize array
       int flightsListSize=flightsList.size();
       flights=new Flight[flightsListSize];
-      // int
       flightDateOrder=new int[flightsListSize];
       flightNumberMarketingAirlineOrder=new int[flightsListSize];
       originWacOrder=new int[flightsListSize];
@@ -324,10 +278,8 @@ class PP2025{//this class is responsible for managing the actual flight data and
       crsArrTimeOrder=new int[flightsListSize];
       arrTimeOrder=new int[flightsListSize];
       distanceOrder=new int[flightsListSize];
-      // bool
       cancelledOrder=new int[flightsListSize];
       divertedOrder=new int[flightsListSize];
-      // string
       iataCodeMarketingAirlineOrder=new int[flightsListSize];
       originOrder=new int[flightsListSize];
       originCityNameOrder=new int[flightsListSize];
@@ -335,13 +287,6 @@ class PP2025{//this class is responsible for managing the actual flight data and
       destOrder=new int[flightsListSize];
       destCityNameOrder=new int[flightsListSize];
       destStateOrder=new int[flightsListSize];
-      // arrLateOrder=new int[flightsListSize];
-      // depLateOrder=new int[flightsListSize];
-
-
-      // specify array to sort
-      // int
-      // HashMap<String,int[]>toOrderInt=new HashMap<String,int[]>();
 
       toOrderInt.put("flightDate",flightDateOrder);
       toOrderInt.put("flightNumberMarketingAirline",flightNumberMarketingAirlineOrder);
@@ -352,12 +297,8 @@ class PP2025{//this class is responsible for managing the actual flight data and
       toOrderInt.put("crsArrTime",crsArrTimeOrder);
       toOrderInt.put("arrTime",arrTimeOrder);
       toOrderInt.put("distance",distanceOrder);
-      // toOrderInt.put("arrLate",arrLateOrder);
-      // toOrderInt.put("depLate",depLateOrder);
-      // bool
       toOrderBool.put("cancelled",cancelledOrder);
       toOrderBool.put("diverted",divertedOrder);
-      // string
       toOrderStr.put("iataCodeMarketingAirline",iataCodeMarketingAirlineOrder);
       toOrderStr.put("origin",originOrder);
       toOrderStr.put("originCityName",originCityNameOrder);
@@ -366,15 +307,12 @@ class PP2025{//this class is responsible for managing the actual flight data and
       toOrderStr.put("destCityName",destCityNameOrder);
       toOrderStr.put("destState",destStateOrder);
 
-      // initialize sorting
-      // int
       HashMap<String,ArrayList<Integer>>carrierInt=new HashMap<String,ArrayList<Integer>>();
       HashMap<String,ArrayList<Integer>>orderListInt=new HashMap<String,ArrayList<Integer>>();
       for(String i:toOrderInt.keySet()){
         carrierInt.put(i,new ArrayList<Integer>());
         orderListInt.put(i,new ArrayList<Integer>());
       }
-      // bool
       HashMap<String,int[]>boolHead=new HashMap<String,int[]>();
       final int BOOL_HEAD_START=0;
       final int BOOL_HEAD_END=1;
@@ -382,7 +320,6 @@ class PP2025{//this class is responsible for managing the actual flight data and
         int[]boolHeadIndex={0,flightsListSize-1};
         boolHead.put(i,boolHeadIndex);
       }
-      // string
       HashMap<String,ArrayList<String>>carrierStr=new HashMap<String,ArrayList<String>>();
       HashMap<String,ArrayList<Integer>>orderListStr=new HashMap<String,ArrayList<Integer>>();
       for(String i:toOrderStr.keySet()){
@@ -390,12 +327,10 @@ class PP2025{//this class is responsible for managing the actual flight data and
         orderListStr.put(i,new ArrayList<Integer>());
       }
       System.out.println("ARRAY INITIALIZED!");
-      // sort
       for(int i=0,length=flightsListSize;i<length;i++){
         flights[i]=flightsList.get(i);
         final Flight ELEMENT=flights[i];
 
-        // int
         for(String j:toOrderInt.keySet()){
             ArrayList<Integer>carrier=carrierInt.get(j);
             int value=ELEMENT.propertiesInt.get(j);
@@ -404,7 +339,6 @@ class PP2025{//this class is responsible for managing the actual flight data and
             orderListInt.get(j).add(tempInt,ELEMENT.propertiesInt.get("id"));
         }
 
-        // bool
         for(String j:toOrderBool.keySet()){
           int[]head=boolHead.get(j);
           if(ELEMENT.propertiesBool.get(j)){
@@ -416,8 +350,6 @@ class PP2025{//this class is responsible for managing the actual flight data and
           }
         }
 
-
-        // string
         for(String j:toOrderStr.keySet()){
           ArrayList<String>carrier=carrierStr.get(j);
           String value=ELEMENT.propertiesStr.get(j);
@@ -426,115 +358,27 @@ class PP2025{//this class is responsible for managing the actual flight data and
           carrier.add(tempInt,value);
           orderListStr.get(j).add(tempInt,ELEMENT.propertiesInt.get("id"));
         }
-        
+
       };
       System.out.println("ARRAY SORTED!");
-      // convert list to array
       for(int i=0,length=flightsListSize;i<length;i++){
-        // int
         for(String j:toOrderInt.keySet()){
           toOrderInt.get(j)[i]=orderListInt.get(j).get(i);
         }
-        // string
         for(String j:toOrderStr.keySet()){
           toOrderStr.get(j)[i]=orderListStr.get(j).get(i);
         }
       };
 
-      // for peeking only. don't waste comp speed :)
-      // int
-      // System.out.println("flightDateOrder");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //   System.out.println(flights[flightDateOrder[i]].flightDate+","+flightDateOrder[i]);
-      // }
-      // System.out.println("flightNumberMarketingAirline");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[flightNumberMarketingAirlineOrder[i]].flightNumberMarketingAirline+","+flightNumberMarketingAirlineOrder[i]);
-      // }
-      // System.out.println("originWac");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[originWacOrder[i]].originWac+","+originWacOrder[i]);
-      // }
-      // System.out.println("destWac");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[destWacOrder[i]].destWac+","+destWacOrder[i]);
-      // }
-      // System.out.println("crsDepTime");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[crsDepTimeOrder[i]].crsDepTime+","+crsDepTimeOrder[i]);
-      // }
-      // System.out.println("depTime");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[depTimeOrder[i]].depTime+","+depTimeOrder[i]);
-      // }
-      // System.out.println("crsArrTime");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[crsArrTimeOrder[i]].crsArrTime+","+crsArrTimeOrder[i]);
-      // }
-      // System.out.println("arrTime");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[arrTimeOrder[i]].arrTime+","+arrTimeOrder[i]);
-      // }
-      // System.out.println("distance");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[distanceOrder[i]].distance+","+distanceOrder[i]);
-      // }
-      // System.out.println("arrLate");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[arrLateOrder[i]].arrLate+","+arrLateOrder[i]);
-      // }
-      // System.out.println("depLate");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[depLateOrder[i]].depLate+","+depLateOrder[i]);
-      // }
-
-      // bool
-      // System.out.println("cancelled");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[cancelledOrder[i]].cancelled+","+cancelledOrder[i]);
-      // }
-      // System.out.println("diverted");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[divertedOrder[i]].diverted+","+divertedOrder[i]);
-      // }
-
-      // string
-      // System.out.println("iataCodeMarketingAirline");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[iataCodeMarketingAirlineOrder[i]].iataCodeMarketingAirline+","+iataCodeMarketingAirlineOrder[i]);
-      // };
-      // System.out.println("origin");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[originOrder[i]].origin+","+originOrder[i]);
-      // };
-      // System.out.println("originCityName");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[originCityNameOrder[i]].originCityName+","+originCityNameOrder[i]);
-      // };
-      // System.out.println("originState");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[originStateOrder[i]].originState+","+originStateOrder[i]);
-      // };
-      // System.out.println("dest");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[destOrder[i]].dest+","+destOrder[i]);
-      // };
-      // System.out.println("destCityName");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[destCityNameOrder[i]].destCityName+","+destCityNameOrder[i]);
-      // };
-      // System.out.println("destState");
-      // for(int i=0,length=flightsListSize;i<length;i++){
-      //     System.out.println(flights[destStateOrder[i]].destState+","+destStateOrder[i]);
-      // };
-      System.out.println("ARRAY LOADED!");//Alex till the part lalith and gian did
+      System.out.println("ARRAY LOADED!");
 
       flightReader.close();
-        
+
     } catch (FileNotFoundException e){
       e.printStackTrace();
     }
   }
+  // Binary search: halve the range each time to find where a value belongs in a sorted list
   public int binarySearch(ArrayList<Integer>array,int key){
 
     int high=array.size();
@@ -552,7 +396,7 @@ class PP2025{//this class is responsible for managing the actual flight data and
         }
     }
   }
-  
+
   public int binarySearch(ArrayList<String>array,String key){
     int high=array.size();
     if(high==0)return 0;
@@ -578,7 +422,7 @@ class PP2025{//this class is responsible for managing the actual flight data and
     if(high==0)return 0;
     int low=0;
     int mid;
-    while(true){ 
+    while(true){
         mid=low+(high-low)/2;
         if(!flights[array[mid]].propertiesBool.get(id)){
             if(high==mid)return high;
@@ -624,6 +468,7 @@ class PP2025{//this class is responsible for managing the actual flight data and
     }
   }
 
+  // True if value0 comes before value1 alphabetically
   private boolean isLessThan(String value0,String value1){
     int length=Math.max(value0.length(),value1.length());
     while(value0.length()<length) {
@@ -652,21 +497,19 @@ class PP2025{//this class is responsible for managing the actual flight data and
     return toOrderBool;
   }
 
-  // Combined method for getting graph data for both visualization types
+  // Builds the numbers for a chart after applying the chosen filters.
+  // This short version passes defaults to the full version below.
   public Object getGraphData(String filterType, String dateRange, String thirdParam, String chartType) {
     return getGraphData(filterType, dateRange, thirdParam, chartType, "N/A", "N/A", "");
   }
-  
-  // Extended method with new filters
-  public Object getGraphData(String filterType, String dateRange, String thirdParam, String chartType, 
+
+  public Object getGraphData(String filterType, String dateRange, String thirdParam, String chartType,
                             String direction, String magnitude, String wacFilter) {
     if (chartType.equals("distance-based")) {
-      // Distance-based visualization (airports on x-axis)
       ArrayList<Float> distances = new ArrayList<Float>();
       ArrayList<String> labels = new ArrayList<String>();
       HashMap<String, Integer> airportFlightCounts = new HashMap<String, Integer>();
-      
-      // First pass to count flights per airport for magnitude filtering
+
       if (!magnitude.equals("N/A")) {
         for (Flight flight : flights) {
           String label = "";
@@ -675,8 +518,7 @@ class PP2025{//this class is responsible for managing the actual flight data and
           } else {
             label = flight.dest + " (" + flight.destState + ")";
           }
-          
-          // Count flights per airport
+
           if (airportFlightCounts.containsKey(label)) {
             airportFlightCounts.put(label, airportFlightCounts.get(label) + 1);
           } else {
@@ -684,96 +526,81 @@ class PP2025{//this class is responsible for managing the actual flight data and
           }
         }
       }
-      
-      // Second pass to apply all filters
+
       for (Flight flight : flights) {
-        // Check date range
         if (!dateRange.equals("N/A")) {
           String flightDateStr = formatFlightDate(flight.flightDate);
           String flightRange = getDateRange(flightDateStr);
           if (!flightRange.equals(dateRange)) continue;
         }
-        
-        // Check filter type for cancelled/diverted
+
         if (filterType.equals("Cancelled") && !flight.cancelled) continue;
         if (filterType.equals("Diverted") && !flight.diverted) continue;
-        
-        // Add the flight data point
+
         String label = "";
         if (thirdParam.equals("Origin")) {
           label = flight.origin + " (" + flight.originState + ")";
-          
-          // Apply WAC filter
+
           if (wacFilter.length() > 0 && !String.valueOf(flight.originWac).equals(wacFilter)) {
             continue;
           }
         } else {
           label = flight.dest + " (" + flight.destState + ")";
-          
-          // Apply WAC filter
+
           if (wacFilter.length() > 0 && !String.valueOf(flight.destWac).equals(wacFilter)) {
             continue;
           }
         }
-        
-        // Apply direction filter
+
         if (!direction.equals("N/A")) {
           String airportCode = thirdParam.equals("Origin") ? flight.origin : flight.dest;
           boolean matchesDirection = false;
-          
-          // Get coordinates from airport code
-          // This assumes you have a global airportCoordinates HashMap
+
           if (airportCoordinates.containsKey(airportCode)) {
             float[] coords = airportCoordinates.get(airportCode);
-            float x = coords[0]; // Normalized between 0 and 1, where 0 = West, 1 = East
-            float y = coords[1]; // Normalized between 0 and 1, where 0 = North, 1 = South
-            
+            float x = coords[0];
+            float y = coords[1];
+
             if (direction.equals("East") && x >= 0.6) matchesDirection = true;
             else if (direction.equals("West") && x <= 0.4) matchesDirection = true;
             else if (direction.equals("North") && y <= 0.5) matchesDirection = true;
             else if (direction.equals("South") && y >= 0.5) matchesDirection = true;
           }
-          
+
           if (!matchesDirection) continue;
         }
-        
-        // Apply magnitude filter
+
         if (!magnitude.equals("N/A") && airportFlightCounts.containsKey(label)) {
           int flightCount = airportFlightCounts.get(label);
-          
+
           if (magnitude.equals("High") && flightCount < 50) continue;
           else if (magnitude.equals("Medium") && (flightCount < 20 || flightCount >= 50)) continue;
           else if (magnitude.equals("Low") && flightCount >= 20) continue;
         }
-        
-        // Only add if we haven't seen this airport yet
+
         if (!labels.contains(label)) {
           labels.add(label);
           distances.add((float)flight.distance);
         }
       }
-      
-      // Convert to array format
+
       float[][] result = new float[2][distances.size()];
       for (int i = 0; i < distances.size(); i++) {
-        result[0][i] = i; // x position (index)
-        result[1][i] = distances.get(i); // y position (distance)
+        result[0][i] = i;
+        result[1][i] = distances.get(i);
       }
-      
+
       return result;
     } else {
-      // Distribution visualization (distance ranges on x-axis)
-      int[] data = new int[6]; // 6 categories for visualization
-      
+      int[] data = new int[6];
+
       for (Flight flight : flights) {
-        // Check date range
         if (!dateRange.equals("N/A")) {
           String flightDateStr = formatFlightDate(flight.flightDate);
           String flightRange = getDateRange(flightDateStr);
           if (!flightRange.equals(dateRange)) continue;
         }
-        
-        // Check distance range
+
         if (!thirdParam.equals("N/A")) {
           boolean inRange = false;
           if (thirdParam.endsWith("+")) {
@@ -787,63 +614,53 @@ class PP2025{//this class is responsible for managing the actual flight data and
           }
           if (!inRange) continue;
         }
-        
-        // Check filter type
+
         if (filterType.equals("Cancelled") && !flight.cancelled) continue;
         if (filterType.equals("Diverted") && !flight.diverted) continue;
-        
-        // Apply WAC filter
+
         if (wacFilter.length() > 0) {
-          // Determine which WAC to use based on the view type context
-          // For simplicity, use originWac for now
-          if (!String.valueOf(flight.originWac).equals(wacFilter) && 
+          if (!String.valueOf(flight.originWac).equals(wacFilter) &&
               !String.valueOf(flight.destWac).equals(wacFilter)) {
             continue;
           }
         }
-        
-        // Apply direction filter
+
         if (!direction.equals("N/A")) {
-          // For simplicity, check both origin and dest
           boolean matchesDirection = false;
-          
+
           if (airportCoordinates.containsKey(flight.origin)) {
             float[] coords = airportCoordinates.get(flight.origin);
             float x = coords[0];
             float y = coords[1];
-            
+
             if (direction.equals("East") && x >= 0.6) matchesDirection = true;
             else if (direction.equals("West") && x <= 0.4) matchesDirection = true;
             else if (direction.equals("North") && y <= 0.5) matchesDirection = true;
             else if (direction.equals("South") && y >= 0.5) matchesDirection = true;
           }
-          
+
           if (airportCoordinates.containsKey(flight.dest)) {
             float[] coords = airportCoordinates.get(flight.dest);
             float x = coords[0];
             float y = coords[1];
-            
+
             if (direction.equals("East") && x >= 0.6) matchesDirection = true;
             else if (direction.equals("West") && x <= 0.4) matchesDirection = true;
             else if (direction.equals("North") && y <= 0.5) matchesDirection = true;
             else if (direction.equals("South") && y >= 0.5) matchesDirection = true;
           }
-          
+
           if (!matchesDirection) continue;
         }
-        
-        // We can't easily apply magnitude filter for distribution visualization
-        // as it would require counting all flights to all airports
-        
-        // Add to appropriate bucket
+
         incrementBucket(data, flight.distance);
       }
-      
+
       return data;
     }
   }
-  
-  // Helper method to increment the appropriate distance bucket
+
+  // Counts a flight into its distance band (0-999, 1000-1999 and so on)
   private void incrementBucket(int[] data, int distance) {
     if (distance < 1000) data[0]++;
     else if (distance < 2000) data[1]++;
@@ -853,15 +670,14 @@ class PP2025{//this class is responsible for managing the actual flight data and
     else data[5]++;
   }
 
-  // Get airport list for filtering
   public String[] getAirportFilterOptions() {
     return new String[]{"Origin", "Destination"};
   }
-  
-  // Get labels for the x-axis based on current filter
+
+  // Every airport once, in alphabetical order
   public String[] getGraphLabels(String airportFilter) {
     Set<String> uniqueAirports = new HashSet<String>();
-    
+
     for (Flight flight : flights) {
       if (airportFilter.equals("Origin")) {
         uniqueAirports.add(flight.origin + " (" + flight.originState + ")");
@@ -869,13 +685,13 @@ class PP2025{//this class is responsible for managing the actual flight data and
         uniqueAirports.add(flight.dest + " (" + flight.destState + ")");
       }
     }
-    
+
     String[] labels = uniqueAirports.toArray(new String[0]);
     Arrays.sort(labels);
     return labels;
   }
-  
-  // Get max distance for y-axis scaling
+
+  // Longest flight, used to scale the graphs
   public float getMaxDistance() {
     float max = 0;
     for (Flight flight : flights) {
@@ -886,25 +702,22 @@ class PP2025{//this class is responsible for managing the actual flight data and
     return max;
   }
 
-  // Method to get data for bar/line charts based on criteria
+  // How many matching flights fall in each distance band
   public int[] getDistributionData(String filterType, String dateRange, String distanceRange) {
     return getDistributionData(filterType, dateRange, distanceRange, "N/A", "N/A", "N/A", "");
   }
-  
-  // Extended method with new filter parameters
-  public int[] getDistributionData(String filterType, String dateRange, String distanceRange, 
+
+  public int[] getDistributionData(String filterType, String dateRange, String distanceRange,
                                   String viewType, String direction, String magnitude, String wacFilter) {
-    int[] data = new int[6]; // 6 categories for visualization
-    
+    int[] data = new int[6];
+
     for (Flight flight : flights) {
-      // Check date range
       if (!dateRange.equals("N/A")) {
         String flightDateStr = formatFlightDate(flight.flightDate);
         String flightRange = getDateRange(flightDateStr);
         if (!flightRange.equals(dateRange)) continue;
       }
-      
-      // Check distance range
+
       if (!distanceRange.equals("N/A")) {
         boolean inRange = false;
         if (distanceRange.endsWith("+")) {
@@ -918,109 +731,90 @@ class PP2025{//this class is responsible for managing the actual flight data and
         }
         if (!inRange) continue;
       }
-      
-      // Check filter type
+
       if (filterType.equals("Cancelled") && !flight.cancelled) continue;
       if (filterType.equals("Diverted") && !flight.diverted) continue;
-      
-      // Apply view type filter (Arrivals/Departures)
+
       if (!viewType.equals("N/A")) {
-        // Skip if not relevant to the view type
-        // No specific implementation needed here as this is handled in the visualization
       }
-      
-      // Apply WAC filter
+
       if (wacFilter.length() > 0) {
-        // Check both origin and destination WAC
-        if (!String.valueOf(flight.originWac).equals(wacFilter) && 
+        if (!String.valueOf(flight.originWac).equals(wacFilter) &&
             !String.valueOf(flight.destWac).equals(wacFilter)) {
           continue;
         }
       }
-      
-      // Apply direction filter
+
       if (!direction.equals("N/A")) {
         boolean matchesDirection = false;
-        
-        // Check origin airport
+
         if (airportCoordinates.containsKey(flight.origin)) {
           float[] coords = airportCoordinates.get(flight.origin);
-          float x = coords[0]; // Normalized between 0 and 1
-          float y = coords[1]; // Normalized between 0 and 1
-          
+          float x = coords[0];
+          float y = coords[1];
+
           if (direction.equals("East") && x >= 0.6) matchesDirection = true;
           else if (direction.equals("West") && x <= 0.4) matchesDirection = true;
           else if (direction.equals("North") && y <= 0.5) matchesDirection = true;
           else if (direction.equals("South") && y >= 0.5) matchesDirection = true;
         }
-        
-        // Check destination airport
+
         if (airportCoordinates.containsKey(flight.dest)) {
           float[] coords = airportCoordinates.get(flight.dest);
           float x = coords[0];
           float y = coords[1];
-          
+
           if (direction.equals("East") && x >= 0.6) matchesDirection = true;
           else if (direction.equals("West") && x <= 0.4) matchesDirection = true;
           else if (direction.equals("North") && y <= 0.5) matchesDirection = true;
           else if (direction.equals("South") && y >= 0.5) matchesDirection = true;
         }
-        
+
         if (!matchesDirection) continue;
       }
-      
-      // Apply magnitude filter - not easily applicable to distribution data
-      // since it's based on per-airport counts, not individual flights
-      
-      // Add to appropriate bucket
+
       incrementBucket(data, flight.distance);
     }
-    
+
     return data;
   }
-  
-  // Helper method to format flight date
+
+  // Turns a number like 20220115 into "01/15/2022"
   private String formatFlightDate(int dateInt) {
     String dateStr = String.valueOf(dateInt);
-    // Convert from yyyyMMdd to MM/dd/yyyy format
-    return dateStr.substring(4, 6) + "/" + // Month (MM)
-           dateStr.substring(6) + "/" +    // Day (DD)
-           dateStr.substring(0, 4);        // Year (YYYY)
+    return dateStr.substring(4, 6) + "/" +
+           dateStr.substring(6) + "/" +
+           dateStr.substring(0, 4);
   }
-  
-  // Helper method to get date range - now returns the exact date (no grouping)
+
   private String getDateRange(String date) {
     try {
-      // Use MM/dd/yyyy format since that's how dates are stored in the CSV
       SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy");
       Date dateObj = sdf.parse(date);
-      
-      // Just return the formatted date itself - no grouping
+
       return sdf.format(dateObj);
     } catch (Exception e) {
       return "N/A";
     }
   }
-  
-  // Get unique date ranges from the data
+
+  // Options for the dropdown menus
   public String[] getUniqueDateRanges() {
     Set<String> uniqueDates = new HashSet<String>();
     uniqueDates.add("N/A");
-    
+
     List<String> datesList = new ArrayList<String>();
-    
+
     for (Flight flight : flights) {
-      // Convert flight date to MM/dd/yyyy format
       String date = formatFlightDate(flight.flightDate);
       if (!datesList.contains(date) && !date.equals("N/A")) {
         datesList.add(date);
       }
     }
-    
-    // Sort the dates chronologically
+
     Collections.sort(datesList, new Comparator<String>() {
       SimpleDateFormat format = new SimpleDateFormat("MM/dd/yyyy");
-      
+
       public int compare(String date1, String date2) {
         try {
           return format.parse(date1).compareTo(format.parse(date2));
@@ -1029,24 +823,20 @@ class PP2025{//this class is responsible for managing the actual flight data and
         }
       }
     });
-    
-    // Add all sorted dates to the set
+
     uniqueDates.addAll(datesList);
-    
-    // Convert to array
+
     String[] dateRanges = uniqueDates.toArray(new String[0]);
-    
+
     return dateRanges;
   }
-  
-  // Get unique distance ranges from the data
+
   public String[] getUniqueDistanceRanges() {
     Set<String> uniqueRanges = new HashSet<String>();
     uniqueRanges.add("N/A");
-    
-    // Define distance ranges
+
     int[] ranges = {0, 1000, 2000, 3000, 4000, 5000};
-    
+
     for (Flight flight : flights) {
       for (int i = 0; i < ranges.length - 1; i++) {
         if (flight.distance >= ranges[i] && flight.distance < ranges[i+1]) {
@@ -1058,38 +848,35 @@ class PP2025{//this class is responsible for managing the actual flight data and
         uniqueRanges.add(ranges[ranges.length-1] + "km +");
       }
     }
-    
-    // Convert to array and sort
+
     String[] distanceRanges = uniqueRanges.toArray(new String[0]);
     Arrays.sort(distanceRanges, (a, b) -> {
       if (a.equals("N/A")) return -1;
       if (b.equals("N/A")) return 1;
       return extractMinDistance(a) - extractMinDistance(b);
     });
-    
+
     return distanceRanges;
   }
-  
-  // Helper method to extract minimum distance from range string
+
   private int extractMinDistance(String range) {
     if (range.equals("N/A")) return -1;
     return Integer.parseInt(range.split("km")[0].trim());
   }
 
-  // Method to get airport and distance data for visualization
+  // One distance figure per airport. Note: (old + new) / 2 is not a true average,
+  // because later flights count for more than earlier ones.
   public ArrayList<AirportDistanceData> getAirportData(String filterType, String dateRange, String distanceRange, String viewType) {
     ArrayList<AirportDistanceData> result = new ArrayList<AirportDistanceData>();
     HashMap<String, Integer> airportDistances = new HashMap<String, Integer>();
-    
+
     for (Flight flight : flights) {
-      // Check date range
       if (!dateRange.equals("N/A")) {
         String flightDateStr = formatFlightDate(flight.flightDate);
         String flightRange = getDateRange(flightDateStr);
         if (!flightRange.equals(dateRange)) continue;
       }
-      
-      // Check distance range
+
       if (!distanceRange.equals("N/A")) {
         boolean inRange = false;
         if (distanceRange.endsWith("+")) {
@@ -1103,84 +890,72 @@ class PP2025{//this class is responsible for managing the actual flight data and
         }
         if (!inRange) continue;
       }
-      
-      // Check filter type
+
       if (filterType.equals("Cancelled") && !flight.cancelled) continue;
       if (filterType.equals("Diverted") && !flight.diverted) continue;
-      
-      // Get appropriate airport based on view type
+
       String airport, state;
-      
-      // Handle N/A view type - include both arrivals and departures
+
       if (viewType.equals("N/A")) {
-        // For N/A, we'll include both origin and destination airports
-        // First add the origin airport
         airport = flight.origin;
         state = flight.originState;
         String originKey = airport + " (" + state + ")";
-        
+
         if (!airportDistances.containsKey(originKey)) {
           airportDistances.put(originKey, flight.distance);
         } else {
           int currentTotal = airportDistances.get(originKey);
           airportDistances.put(originKey, (currentTotal + flight.distance) / 2);
         }
-        
-        // Then add the destination airport
+
         airport = flight.dest;
         state = flight.destState;
         String destKey = airport + " (" + state + ")";
-        
+
         if (!airportDistances.containsKey(destKey)) {
           airportDistances.put(destKey, flight.distance);
         } else {
           int currentTotal = airportDistances.get(destKey);
           airportDistances.put(destKey, (currentTotal + flight.distance) / 2);
         }
-        
-        // Continue to next flight after adding both airports
+
         continue;
       }
-      
-      // If not N/A, use the specified view type
+
       airport = viewType.equals("Arrivals") ? flight.dest : flight.origin;
       state = viewType.equals("Arrivals") ? flight.destState : flight.originState;
-      
-      // Update airport distances
+
       String key = airport + " (" + state + ")";
       if (!airportDistances.containsKey(key)) {
         airportDistances.put(key, flight.distance);
       } else {
-        // For multiple flights to/from same airport, use average distance
         int currentTotal = airportDistances.get(key);
         airportDistances.put(key, (currentTotal + flight.distance) / 2);
       }
     }
-    
-    // Convert map to list
+
     for (Map.Entry<String, Integer> entry : airportDistances.entrySet()) {
       result.add(new AirportDistanceData(entry.getKey(), entry.getValue()));
     }
-    
+
     return result;
   }
 
-  // Helper class for airport data
+  // A small pair: airport name and its distance figure
   public class AirportDistanceData {
     public String airport;
     public int distance;
-    
+
     public AirportDistanceData(String airport, int distance) {
       this.airport = airport;
       this.distance = distance;
     }
-  }//mohammed ahmed mohammed
+  }
 
-  // Add these methods to support the map functionality
   public int getFlightDataCount() {
     return flights.length;
   }
-  
+
   public FlightDataWrapper getFlightDataAt(int index) {
     if (index >= 0 && index < flights.length) {
       return new FlightDataWrapper(flights[index]);
@@ -1188,41 +963,40 @@ class PP2025{//this class is responsible for managing the actual flight data and
     return null;
   }
 
-  // Add method to access flights array
   public Flight[] getFlights() {
     return flights;
   }
 }
 
-// Add a FlightData class that wraps the Flight class to provide necessary methods
+// Gives other tabs read-only access to a flight
 class FlightDataWrapper {
   private Flight flight;
-  
+
   public FlightDataWrapper(Flight flight) {
     this.flight = flight;
   }
-  
+
   public String getOrigin() {
     return flight.origin;
   }
-  
+
   public String getDest() {
     return flight.dest;
   }
-  
+
   public int getFlightDate() {
     return flight.flightDate;
   }
-  
+
   public int getDistance() {
     return flight.distance;
   }
-  
+
   public boolean isDiverted() {
     return flight.diverted;
   }
-  
+
   public boolean isCancelled() {
     return flight.cancelled;
   }
-}//gian + lalith
+}
